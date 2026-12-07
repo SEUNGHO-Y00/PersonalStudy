@@ -71,3 +71,72 @@ The server that made the chosen offer receives the request. It finalizes the lea
 
 ## DHCP Helper
 
+A DHCP Helper (or DHCP Relay Agent) is a router or Layer 3 switch feature that intercepts local DHCP broadcast requests from clients and forwards them as unicast packets to a centralized DHCP server located on a different subnet.
+
+Because routers block Layer 2 broadcasts (255.255.255.255) by default, clients on remote VLANs cannot reach a central DHCP server without a DHCP Helper configured on their default gateway.
+
+### How DHCP Helper Operates (Step-by-Step)
+
+When a client boots up on a remote VLAN (e.g., VLAN 10, subnet 10.10.10.0/24) and the DHCP server lives in a data center (192.168.50.10):
+1. Client Broadcast: The client sends a DHCP Discover broadcast (Src: 0.0.0.0, Dst: 255.255.255.255).
+2. Gateway Interception: The Layer 3 switch or router serving as the default gateway for VLAN 10 (10.10.10.1) receives the broadcast.
+3. Unicast Conversion & GIADDR Stamp: The DHCP Helper converts the broadcast into a unicast packet destined for 192.168.50.10 (UDP Port 67). Crucially, it stamps its own interface IP (10.10.10.1) into the GIADDR (Gateway IP Address) field of the DHCP header.
+4. Scope Selection: The central DHCP server reads the GIADDR field (10.10.10.1) so it knows which IP pool/scope to pull an address from, then sends a unicast DHCP Offer back to 10.10.10.1.
+5. Delivery to Client: The gateway receives the offer and forwards it back onto VLAN 10 to the client.
+
+### Configuration Examples Across Vendors
+
+The command must always be applied on the client-facing Layer 3 interface (the default gateway for that subnet/VLAN):
+
+| Platform/Vendor |	Interface-Level Configuration Command |
+| --- | --- |
+| Cisco IOS / IOS-XE |	interface Vlan10  ip helper-address 192.168.50.10 |
+| Cisco NX-OS (Nexus) | feature dhcp interface Vlan10 ip dhcp relay address 192.168.50.10 |
+| Arista EOS | interface Vlan10 | ip helper-address 192.168.50.10 |
+| Juniper Junos | set forwarding-options dhcp-relay server-group DHCP-SERVERS 192.168.50.10 set forwarding-options dhcp-relay group G1 interface irb.10 |
+
+
+### Important Cisco ip helper-address Caveats
+
+* Forwards 8 UDP Protocols by Default: On Cisco IOS/IOS-XE, configuring ip helper-address does not just forward DHCP (UDP 67/68). By default, it also forwards broadcasts for 7 other legacy UDP ports (TFTP 69, DNS 53, Time 37, NetBIOS 137/138, TACACS 49, IEN-116 42). You can disable unnecessary forwarding with no ip forward-protocol udp <port>.
+* VRF Awareness: If your client VLAN is inside a VRF (like VRF-Corporate) and your DHCP server sits in the Global Routing Table (or another VRF), you must specify the VRF in the helper command: ip helper-address global 192.168.50.10.
+* DHCP Snooping Interaction: If DHCP Snooping is enabled on the switch, the switch injects Option 82 (Relay Agent Information) into the packet by default and sets the GIADDR to 0.0.0.0, which causes many Windows/Linux DHCP servers to drop the packet unless you configure no ip dhcp snooping information option on the switch.
+
+## A DHCP table
+
+* A DHCP table (officially called a DHCP Binding Table or DHCP Lease Table) is a dynamic database maintained by a DHCP server (such as a Cisco router, Layer 3 switch, Windows Server, or home gateway) that tracks which IP addresses have been assigned to which network devices.
+
+### What Information Is Inside a DHCP Table?
+
+* Every active entry (or "binding") in a DHCP table links a physical device to its temporary network identity:
+
+### Field	Description	Example
+
+IP Address	The IPv4/IPv6 address leased to the client.	192.168.10.45
+
+Client ID / MAC Address	The unique hardware address (or DHCP Client Identifier) of the device.	0050.56b9.3a12
+
+Lease Expiration	The exact date and time when the IP assignment expires unless renewed.	Dec 03 2026 01:16 PM
+
+Type	How the IP was assigned (Automatic/Dynamic from a pool, or Manual/Static reservation).	Automatic
+
+State	Current status of the lease (e.g., Active, Selecting, Expired).	Active
+
+Interface / VLAN	(On switches/routers) Which VRF or VLAN interface issued the lease.	Vlan10
+
+
+### Why the DHCP Table Matters Beyond IP Assignment
+
+In enterprise switching and routing (especially Cisco IOS/IOS-XE), the DHCP table isn't just for viewing connected devices—it is a critical security database:
+
+* DHCP Snooping Binding Table: Layer 2 switches build their own read-only copy of the DHCP table by inspecting DHCPACK packets from trusted DHCP servers.
+* Dynamic ARP Inspection (DAI): Switches check incoming ARP packets against the DHCP Snooping binding table to block ARP Spoofing / Man-in-the-Middle attacks.
+* IP Source Guard (IPSG): Uses the DHCP table to dynamically filter Layer 2 port traffic, dropping packets if a device tries to spoof an IP address it wasn't assigned via DHCP.
+
+### Common Commands to View a DHCP Table
+
+* Cisco IOS / IOS-XE (DHCP Server): show ip dhcp binding
+* Cisco Switch (DHCP Snooping Table): show ip dhcp snooping binding
+* Windows PowerShell (DHCP Server): Get-DhcpServerv4Lease -ScopeId 192.168.10.0
+* Linux (isc-dhcp-server): cat /var/lib/dhcp/dhcpd.leases
+

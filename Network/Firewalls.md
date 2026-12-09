@@ -18,7 +18,7 @@ The firewall will be rebooted to disable ZTP mode. Do you want to continue? (y/n
 ```
 Press y to accept. The firewall will immediately reboot one final time.
 
-### Virtual Router
+## Virtual Router
 
 In Palo Alto Networks PAN-OS, a Virtual Router (VR) is a software-defined routing engine running inside a single physical firewall. It functions identically to a VRF (Virtual Routing and Forwarding) instance on a Cisco router, allowing you to completely isolate routing tables, paths, and protocols between different interfaces.
 
@@ -120,7 +120,7 @@ Step 4: Commit & Synchronize Configurations
 	• Peer: Should display Passive (Green).
 	• Running Config: If it shows Not Synchronized, click Sync to Peer directly inside the HA widget on Firewall 1 to push your interfaces, zones, and security policies over to Firewall 2.
 
-# High Availability (HA) Advantage
+## High Availability (HA) Advantage
 
 High Availability (HA) eliminates single points of failure at your security perimeter by pairing two firewalls into a single redundant unit, ensuring continuous network uptime and uninterrupted session states if a hardware, software, or link failure occurs.
 As a senior network engineer, here are the core operational and architectural benefits of deploying Palo Alto HA:

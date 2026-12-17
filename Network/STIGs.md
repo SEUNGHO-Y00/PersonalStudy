@@ -216,7 +216,7 @@ For platform-specific syntax and verification commands, refer to the Cisco IP So
 These five commands work together as a complete, end-to-end Layer 2 security chain where DHCP Snooping establishes a trusted boundary and builds a verified lease database, and IP Source Guard (ip verify source) and DAI use that database to police every packet leaving user access ports.
 
 How the 5 Pieces Connect (End-to-End Flow)
-
+```
 [1. ip dhcp snooping]  ──► Turns on the snooping engine globally
          │
          ▼
@@ -236,9 +236,9 @@ How the 5 Pieces Connect (End-to-End Flow)
       Applied to User Ports         Applied to User VLANs (+ trust on uplinks)
       Checks IP Data Packets        Checks ARP Requests & Replies
       (Stops IP/MAC Spoofing)       (Stops ARP Spoofing / MitM)
+```
 
 Role of Each Command in the Chain
-
 
 1. ip dhcp snooping (Global)
 
